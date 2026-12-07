@@ -1,0 +1,79 @@
+# 工作流模板。
+# 复制到 templates/devices/<设备目录>/non-invasive/ 后，替换所有 <…> 占位符。
+# 字段说明见 SLS-PR-02 第 5 章。
+#
+# 规则提醒：
+# - 动作步骤（click / type / hotkey / press_enter）不携带 expected_text；
+#   需要判断界面状态时，在动作之后插入独立的 ocr 步骤。
+# - ocr 步骤引用的锚点必须配置 observe_region。
+# - 需要平台用户填写的值用 "{input}" 占位，步骤 id 即运行请求 runtime_inputs 的键。
+# - 绑定 R2 能力动作的步骤必须 requires_confirmation: true。
+
+metadata:
+  workflow_id: <wf_workflow_name>
+  anchor_profile: <体系-实验室-产品型号-设备编号>
+  author: <作者>
+  lifecycle_state: Draft           # Draft → Standardized → Published
+  template_id: <tpl_template_name> # 发布时填写，发布后不变
+  template_version: 1.0.0          # 每次发布递增
+
+steps:
+  # 示例 1：点击按钮，然后固定等待。
+  - id: <step_click>
+    anchor_id: <anchor_button>
+    action: click
+    match_mode: none
+    wait_seconds: 1.0
+
+  # 示例 2：输入平台用户填写的值（"{input}" 在下发前被替换）。
+  - id: <step_input>
+    anchor_id: <anchor_input>
+    action: type
+    value: "{input}"
+    input_mode: free
+    match_mode: none
+    wait_seconds: 0.5
+
+  # 示例 3：高风险动作，执行前人工确认；随后用独立 ocr 步骤确认已启动。
+  - id: <step_start>
+    anchor_id: <anchor_start>
+    action: click
+    match_mode: none
+    wait_seconds: 2.0
+    requires_confirmation: true
+
+  - id: <step_confirm_running>
+    anchor_id: <anchor_start>
+    action: ocr
+    expected_text: <Running>
+    match_mode: contains
+    timeout_seconds: 10.0
+    poll_interval_seconds: 0.5
+
+  # 示例 4：固定等待（不引用锚点）。
+  - id: <step_wait>
+    action: wait
+    wait_seconds: 30.0
+
+  # 示例 5：轮询直到出现终态文本；列表表示任一命中即可。
+  - id: <step_confirm_done>
+    anchor_id: <anchor_start>
+    action: ocr
+    expected_text: [<Completed>, <Done>]
+    match_mode: contains
+    timeout_seconds: 600.0
+    poll_interval_seconds: 2.0
+
+  # 示例 6（可选）：递增输入，如样品编号。只有运行成功才推进计数。
+  # - id: <step_sample_name>
+  #   anchor_id: <anchor_input>
+  #   action: type
+  #   input_mode: incrementing
+  #   increment_rule:
+  #     pattern: "{device_id}-{author}-{date}-{counter:03d}"
+  #     start: 1
+  #     width: 3
+  #     sequence_key: sample_name
+  #     date_format: "%Y%m%d"
+  #   match_mode: none
+  #   wait_seconds: 0.5

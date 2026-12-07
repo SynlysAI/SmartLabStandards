@@ -1,0 +1,59 @@
+# 锚点集模板。
+# 复制到 templates/devices/<设备目录>/non-invasive/ 后，替换所有 <…> 占位符。
+# 字段说明见 SLS-PR-02 第 3 章。
+
+# 锚点集唯一标识，必须等于设备 ID（四段式：体系-实验室-产品型号-设备编号）。
+profile_id: <体系-实验室-产品型号-设备编号>
+
+# 定位目标窗口所需的线索；title_contains 与 process_name 至少填一项。
+window_signature:
+  title_contains: <上位机窗口标题片段>
+  process_name: <process.exe>
+  screenshot_size:            # 校准截图的基准尺寸
+    width: 1280
+    height: 900
+
+anchors:
+  # 示例 1：普通按钮锚点（只点击，不观测）。
+  - id: <anchor_button>
+    label: <按钮显示名>
+    action_region:
+      pixel: { x: 0, y: 0, width: 0, height: 0 }            # 校准后由执行端写入
+      normalized: { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }
+    supported_actions: [click]
+    default_wait_seconds: 1.0
+    risk_class: R1
+
+  # 示例 2：输入框锚点（点击聚焦、输入、回车）。
+  - id: <anchor_input>
+    label: <输入框显示名>
+    action_region:
+      pixel: { x: 0, y: 0, width: 0, height: 0 }
+      normalized: { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }
+    supported_actions: [click, type, hotkey, press_enter]
+    default_wait_seconds: 0.5
+    risk_class: R1
+
+  # 示例 3：带观测区域的高风险按钮（启动类动作，须人工确认）。
+  - id: <anchor_start>
+    label: <启动按钮显示名>
+    action_region:
+      pixel: { x: 0, y: 0, width: 0, height: 0 }
+      normalized: { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }
+    observe_region:            # 动作后的 OCR 读取区域；一个锚点最多一个
+      pixel: { x: 0, y: 0, width: 0, height: 0 }
+      normalized: { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }
+    supported_actions: [click]
+    default_wait_seconds: 2.0
+    risk_class: R2             # 改变设备状态；对应工作流步骤须 requires_confirmation: true
+    notes: <观测区域说明>
+
+# 设备级异常弹窗识别规则；命中阻塞型规则时运行进入 blocked。
+exception_rules:
+  - id: error_dialog
+    view_id: main
+    anchor_id: <anchor_start>
+    expected_text: [<Error>, <错误>]
+    match_mode: contains
+    blocking: true
+    message: <面向操作员的提示>

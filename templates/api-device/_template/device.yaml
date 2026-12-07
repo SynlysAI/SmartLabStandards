@@ -1,0 +1,32 @@
+# API 接入设备定义模板。
+# 复制到 templates/devices/<设备目录>/api-device/ 后，替换所有 <…> 占位符。
+# 字段说明见 SLS-TL-01 第 4.2 节。
+
+device_type: <DeviceType>            # 设备类型标识，PascalCase，如 ExampleSpectrometer
+category: <设备分类>                  # 设备分类，须与 capabilities.py 的 device_category 一致
+adapter_type: local                  # 适配器类型：local（平台进程内执行器）/ smartaccess
+
+# 该类型设备声明的能力键，格式 {vendor}.{action}，须与 capabilities.py 一致。
+# 按 SLS-PR-01 接入的设备至少包含 L0 对应的六项。
+capabilities:
+  - <vendor>.task_create
+  - <vendor>.task_status
+  - <vendor>.task_results
+  - <vendor>.task_files
+  - <vendor>.task_stop
+  - <vendor>.device_status
+
+# 设备实例：键为设备 ID（四段式：体系-实验室-产品型号-设备编号）。
+instances:
+  <体系-实验室-产品型号-设备编号>:
+    name: <设备显示名>
+    location: <位置，如 A-101>
+    enabled: true
+    image: <device-image.png>        # 设备图片文件名，放在设备目录下
+    endpoints:
+      base_url: http://<device-host>/api/v1   # 设备侧 API 基础路径
+      auth_token_env: <ENV_VAR_NAME>           # 存放 Token 的环境变量名，不在此写 Token
+    status_endpoints:
+      - /device/status
+    status_timeout_seconds: 5
+    health_path: /device/info

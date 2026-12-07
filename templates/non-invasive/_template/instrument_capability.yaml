@@ -1,0 +1,78 @@
+# 能力描述模板。
+# 复制到 templates/devices/<设备目录>/non-invasive/ 后，替换所有 <…> 占位符。
+# 字段说明见 SLS-PR-02 第 4 章。
+
+schema_version: 1
+
+# 必须等于同目录 anchors.yaml 的 profile_id。
+instrument_id: <体系-实验室-产品型号-设备编号>
+
+display_name: <仪器显示名>
+
+# active：可用于运行；draft：草稿，人工确认并跑通回归后才能改 active；deprecated：只读留档。
+lifecycle: draft
+
+instrument:
+  vendor: <厂商>
+  model: <型号>
+  software:
+    name: <上位机软件名>
+    version: <版本>
+  window_signature_ref: anchors.yaml#window_signature
+
+grounding:
+  preferred: [ocr_normalized]
+  available: [ocr_normalized]
+
+# 动作列表：kind 为 parameter（type 步骤）/ command（点击、按键）/ query（ocr 步骤）。
+# anchor_id 必须存在于 anchors.yaml；R3 不得出现；R2 必须 requires_confirmation: true。
+actions:
+  - id: <action_command>
+    kind: command
+    summary: <动作说明，如打开方法面板>
+    anchor_id: <anchor_button>
+    risk_class: R0
+
+  - id: <action_parameter>
+    kind: parameter
+    summary: <动作说明，如输入样品名称>
+    anchor_id: <anchor_input>
+    risk_class: R0
+    parameters:
+      - name: <param_name>
+        type: string              # number / string / boolean / choice
+        unit: <单位>              # 可选
+        required: true
+        # number 类型必须提供 range；choice 类型必须提供 allowed_values
+        # range: { min: 0, max: 100 }
+        # allowed_values: [a, b]
+
+  - id: <action_start>
+    kind: command
+    summary: <动作说明，如启动采集>
+    anchor_id: <anchor_start>
+    risk_class: R2
+    requires_confirmation: true
+    postconditions:
+      - anchor_id: <anchor_start>
+        match_mode: contains
+        expected_text: <Running>
+
+  - id: <action_query>
+    kind: query
+    summary: <动作说明，如读取状态栏>
+    anchor_id: <anchor_start>
+    risk_class: R0
+
+# 数据产物：produced_by 必须是上面已声明的动作。
+data_products:
+  - id: <data_product_id>
+    format: <扩展名，如 csv>
+    produced_by: <action_start>
+    # parser: <解析器 id@版本>          # 可选
+    # schema_ref: <输出 schema 引用>    # 可选
+
+constraints: []
+
+safety:
+  excluded_actions: []
